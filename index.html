@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Ansiedade - O Triturador de Pensamentos</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Google Fonts para Design Premium -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    /* Animação exclusiva de desintegração/dissolução dos pensamentos ruminantes */
+    @keyframes disintegrate-left {
+      0% { transform: translateY(0) scale(1) rotate(0); opacity: 1; filter: blur(0); }
+      100% { transform: translateY(-70px) translateX(-40px) scale(0.5) rotate(-15deg); opacity: 0; filter: blur(6px); }
+    }
+    @keyframes disintegrate-right {
+      0% { transform: translateY(0) scale(1) rotate(0); opacity: 1; filter: blur(0); }
+      100% { transform: translateY(-70px) translateX(40px) scale(0.5) rotate(15deg); opacity: 0; filter: blur(6px); }
+    }
+    @keyframes disintegrate-center {
+      0% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+      100% { transform: translateY(-90px) scale(0.3); opacity: 0; filter: blur(8px); }
+    }
+
+    .shredding-left {
+      animation: disintegrate-left 1.5s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .shredding-right {
+      animation: disintegrate-right 1.5s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .shredding-center {
+      animation: disintegrate-center 1.5s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen py-4 md:py-8 px-4 flex justify-center items-start">
+
+  <div id="root" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const Icons = {
+      Brain: ({ className }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22a7 7 0 0 0 7-7c0-2.41-1.2-4.53-3-5.83V5a3 3 0 0 0-6 0v4.17A6.97 6.97 0 0 0 5 15a7 7 0 0 0 7 7z"/><path d="M12 2v3"/><path d="M16 11.5a1.5 1.5 0 0 0-3 0v1.5a1.5 1.5 0 0 0 3 0z"/><path d="M11 11.5a1.5 1.5 0 0 0-3 0v1.5a1.5 1.5 0 0 0 3 0z"/></svg>
+      ),
+      Check: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      ),
+      ChevronRight: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      ),
+      Sparkles: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      ),
+      Volume: ({ enabled }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {enabled ? (
+            <>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </>
+          ) : (
+            <>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>
+            </>
+          )}
+        </svg>
+      ),
+      Headphones: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+      ),
+      History: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      ),
+      Info: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      ),
+      Calendar: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      ),
+      Trash: () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      )
+    };
+
+    const WEEKLY_FRASES = {
+      0: "A ansiedade tenta acelerar o amanhã, mas a sua paz está ancorada no agora. Respire fundo e sinta a segurança do momento presente.",
+      1: "Seu valor não depende do quanto você resolve hoje. Dê um passo de cada vez e permita que o seu corpo desacelere.",
+      2: "O coração acelerado é apenas um sinal físico que você pode acalmar com o seu próprio ritmo pulmonar. Você está seguro.",
+      3: "Solte o peso das preocupações que não pertencem ao hoje. O seu único dever agora é respirar e acolher a sua calmaria.",
+      4: "A tempestade mental passa quando você escolhe focar no ar que entra e no ar que sai. Encontre o seu porto seguro interno.",
+      5: "A fadiga mental acumula quando tentamos controlar tudo. Entregue o controle ao seu respirar e relaxe os seus ombros.",
+      6: "A sua mente merece um descanso. Silencie os pensamentos e sinta a estabilidade firme dos seus pés no chão."
+    };
+
+    function App() {
+      const [step, setStep] = useState('welcome'); // 'welcome', 'disintegration', 'breathing', 'complete'
+      const [worryText, setWorryText] = useState('');
+      const [shreddingText, setShreddingText] = useState('');
+      const [isShredding, setIsShredding] = useState(false);
+      const [soundEnabled, setSoundEnabled] = useState(false);
+      const [showVideo, setShowVideo] = useState(false);
+      const [showFinalToast, setShowFinalToast] = useState(false);
+      const [history, setHistory] = useState([]);
+      const [selectedProtocol, setSelectedProtocol] = useState('clinico'); // 'clinico' (30 ciclos) ou 'rapido' (10 ciclos)
+
+      const [dailyChecklist, setDailyChecklist] = useState([
+        { id: 'c1', label: 'Triturei minhas preocupações ruminantes no app', checked: false },
+        { id: 'c2', label: 'Pratiquei uma pausa de silêncio de 5 minutos hoje', checked: false },
+        { id: 'c3', label: 'Evitei consumir notícias negativas antes de deitar', checked: false },
+        { id: 'c4', label: 'Fiz alongamento físico leve para descarregar o estresse', checked: false }
+      ]);
+
+      // Respiração de Presença e Ancoragem 4-2-4 por Séries
+      const [breathePhase, setBreathePhase] = useState('Inspira'); // 'Inspira' (4s), 'Segure' (2s), 'Solta' (4s)
+      const [breatheSeconds, setBreatheSeconds] = useState(4);
+      const [breatheCycles, setBreatheCycles] = useState(0); // Ciclos na série atual (0 a 9)
+      const [currentSerie, setCurrentSerie] = useState(1);
+      const [isBreak, setIsBreak] = useState(false); // Pausa fisiológica de 10s entre séries
+      const [breakSeconds, setBreakSeconds] = useState(10);
+      
+      const maxCyclesPerSerie = 10;
+      const totalSeries = selectedProtocol === 'clinico' ? 3 : 1;
+
+      // Web Audio API Refs para Drone Atmosférico Binaural (Solfeggio)
+      const audioCtxRef = useRef(null);
+      const backgroundSynthRef = useRef(null);
+      const backgroundGainRef = useRef(null);
+
+      useEffect(() => {
+        const savedHistory = localStorage.getItem('pm_ansiedade_trit_history');
+        if (savedHistory) {
+          setHistory(JSON.parse(savedHistory));
+        }
+
+        const todayKey = new Date().toLocaleDateString('pt-BR');
+        const savedChecklist = localStorage.getItem(`pm_ansiedade_trit_checklist_${todayKey}`);
+        if (savedChecklist) {
+          setDailyChecklist(JSON.parse(savedChecklist));
+        }
+      }, [step]);
+
+      const initAudioEngine = () => {
+        try {
+          if (!audioCtxRef.current) {
+            audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          const ctx = audioCtxRef.current;
+          if (ctx.state === 'suspended') {
+            ctx.resume();
+          }
+
+          if (!backgroundSynthRef.current) {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(108, ctx.currentTime); // Sub-harmônico de aterramento 432Hz
+            
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(216, ctx.currentTime); // Frequência harmônica relaxante
+
+            gainNode.gain.setValueAtTime(0.0, ctx.currentTime);
+            gainNode.connect(ctx.destination);
+
+            osc1.connect(gainNode);
+            osc2.connect(gainNode);
+
+            osc1.start();
+            osc2.start();
+
+            backgroundSynthRef.current = { osc1, osc2 };
+            backgroundGainRef.current = gainNode;
+          }
+
+          if (soundEnabled) {
+            backgroundGainRef.current.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 1.5);
+          } else {
+            backgroundGainRef.current.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+          }
+        } catch (e) {
+          console.log("AudioContext bloqueado.");
+        }
+      };
+
+      const playGuidedTone = (freq, duration) => {
+        if (!soundEnabled || !audioCtxRef.current) return;
+        try {
+          const ctx = audioCtxRef.current;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+          gain.gain.setValueAtTime(0.35, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {
+          console.log("Erro de som.");
+        }
+      };
+
+      useEffect(() => {
+        if (step === 'breathing') {
+          initAudioEngine();
+        }
+        return () => {
+          if (backgroundGainRef.current && audioCtxRef.current) {
+            backgroundGainRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+          }
+        };
+      }, [soundEnabled, step]);
+
+      const toggleDailyChecklist = (id) => {
+        const updated = dailyChecklist.map(t => t.id === id ? { ...t, checked: !t.checked } : t);
+        setDailyChecklist(updated);
+        const todayKey = new Date().toLocaleDateString('pt-BR');
+        localStorage.setItem(`pm_ansiedade_trit_checklist_${todayKey}`, JSON.stringify(updated));
+      };
+
+      const startDisintegration = (e) => {
+        e.preventDefault();
+        if (!worryText.trim()) return;
+
+        setShreddingText(worryText);
+        setIsShredding(true);
+        setStep('disintegration');
+        playGuidedTone(180, 0.45); // Tom grave de esvaziamento
+
+        setTimeout(() => {
+          setIsShredding(false);
+          setWorryText('');
+          setShreddingText('');
+          setStep('breathing');
+          setBreathePhase('Inspira');
+          setBreatheSeconds(4);
+          setBreatheCycles(0);
+          setCurrentSerie(1);
+          setIsBreak(false);
+          setBreakSeconds(10);
+          setTimeout(() => {
+            initAudioEngine();
+            playGuidedTone(350, 0.6); // Tom agudo de Inspira
+          }, 50);
+        }, 1800);
+      };
+
+      useEffect(() => {
+        let timer = null;
+        if (step === 'breathing') {
+          if (isBreak) {
+            timer = setInterval(() => {
+              setBreakSeconds((prev) => {
+                if (prev === 1) {
+                  setIsBreak(false);
+                  setBreathePhase('Inspira');
+                  setBreatheSeconds(4);
+                  setBreatheCycles(0);
+                  setCurrentSerie(c => c + 1);
+                  playGuidedTone(350, 0.6);
+                  return 10;
+                }
+                return prev - 1;
+              });
+            }, 1000);
+          } else {
+            timer = setInterval(() => {
+              setBreatheSeconds((prev) => {
+                if (prev === 1) {
+                  if (breathePhase === 'Inspira') {
+                    setBreathePhase('Segure');
+                    playGuidedTone(260, 0.4); // Tom intermediário de Sustenta
+                    return 2;
+                  } else if (breathePhase === 'Segure') {
+                    setBreathePhase('Solta');
+                    playGuidedTone(180, 0.6); // Tom grave de Solta
+                    return 4;
+                  } else {
+                    const nextCycle = breatheCycles + 1;
+                    if (nextCycle < maxCyclesPerSerie) {
+                      setBreathePhase('Inspira');
+                      setBreatheCycles(nextCycle);
+                      playGuidedTone(350, 0.6);
+                      return 4;
+                    } else {
+                      if (currentSerie < totalSeries) {
+                        setIsBreak(true);
+                        playGuidedTone(528, 1.2); // Frequência harmônica
+                        return 10;
+                      } else {
+                        clearInterval(timer);
+                        finishTrituradorSinc();
+                        return 0;
+                      }
+                    }
+                  }
+                }
+                return prev - 1;
+              });
+            }, 1000);
+          }
+        }
+        return () => clearInterval(timer);
+      }, [step, breathePhase, breatheCycles, currentSerie, isBreak, soundEnabled, selectedProtocol]);
+
+      const finishTrituradorSinc = () => {
+        if (backgroundGainRef.current && audioCtxRef.current) {
+          backgroundGainRef.current.gain.setValueAtTime(0, audioCtxRef.current.currentTime);
+        }
+
+        const newRecord = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString('pt-BR'),
+          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          thoughtsCount: 1,
+          protocol: selectedProtocol === 'clinico' ? 'Padrão Clínico (30 resp.)' : 'Resgate Rápido (10 resp.)'
+        };
+
+        const updated = [newRecord, ...history].slice(0, 14);
+        setHistory(updated);
+        localStorage.setItem('pm_ansiedade_trit_history', JSON.stringify(updated));
+
+        // Marcar o hábito preventivo automaticamente
+        const updatedChecklist = dailyChecklist.map(item => 
+          item.id === 'c1' ? { ...item, checked: true } : item
+        );
+        setDailyChecklist(updatedChecklist);
+        const todayKey = new Date().toLocaleDateString('pt-BR');
+        localStorage.setItem(`pm_ansiedade_trit_checklist_${todayKey}`, JSON.stringify(updatedChecklist));
+
+        setStep('complete');
+      };
+
+      const clearHistory = () => {
+        setHistory([]);
+        localStorage.removeItem('pm_ansiedade_trit_history');
+      };
+
+      const currentDayOfWeek = new Date().getDay();
+      const dailyPhrase = WEEKLY_FRASES[currentDayOfWeek] || WEEKLY_FRASES[1];
+
+      return (
+        <div className="w-full flex flex-col relative bg-white rounded-3xl overflow-hidden text-slate-900">
+          
+          {/* CABEÇALHO DO APP */}
+          <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white p-6 border-b border-indigo-900/40 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="p-1.5 bg-indigo-600 rounded-lg text-white"><Icons.Brain className="animate-pulse" /></span>
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight">SOS Ansiedade</h1>
+                <p className="text-[10px] text-indigo-300 font-bold uppercase tracking-wider mt-0.5">
+                  O Triturador de Pensamentos Ruminantes
+                </p>
+              </div>
+            </div>
+            <div className="bg-indigo-50/15 border border-indigo-50/30 text-indigo-300 text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-wider flex items-center gap-1.5 self-start sm:self-auto">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Foco e Presença Ativa
+            </div>
+          </div>
+
+          <div className="p-5 md:p-8 space-y-6">
+
+            {/* CARD DE VÍDEO INFORMATIVO RETRÁTIL */}
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+              <button 
+                onClick={() => setShowVideo(!showVideo)}
+                type="button"
+                className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-3 text-left">
+                  <div className="p-2 bg-indigo-600 text-white rounded-xl shadow-sm animate-pulse">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900">Como esvaziar os pensamentos?</h4>
+                    <p className="text-[10px] text-slate-500">Assista à orientação do Psicólogo (1 min)</p>
+                  </div>
+                </div>
+                <span className="text-xs text-indigo-600 font-bold flex items-center gap-1">
+                  {showVideo ? 'Fechar' : 'Assistir'}
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={`transform transition-transform ${showVideo ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </button>
+
+              {showVideo && (
+                <div className="p-4 border-t border-slate-100 bg-slate-950">
+                  <div className="relative w-full aspect-video rounded-xl overflow-hidden shadow-inner">
+                    <iframe 
+                      className="absolute inset-0 w-full h-full border-0" 
+                      src="https://www.youtube.com/embed/B2w9LBJZnCg" 
+                      title="Vídeo Informativo - Protocolo Desliga Mente"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                      allowFullScreen
+                    ></iframe>
+                  </div>
+                  <p className="text-[9px] text-slate-400 mt-2 text-center italic">
+                    Vídeo de orientação biológica com o Psicólogo Adilson Cardoso de Oliveira.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* ETAPA 1: WELCOME & INPUT */}
+            {step === 'welcome' && (
+              <div className="space-y-6 animate-fade-in py-2">
+                <div className="text-center space-y-3">
+                  <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto border border-indigo-100 shadow-inner">
+                    <Icons.Brain />
+                  </div>
+                  <h2 className="text-lg font-extrabold text-slate-900">Como parar de pensar demais na hora de agir?</h2>
+                  <p className="text-xs text-slate-505 leading-relaxed font-medium max-w-md mx-auto">
+                    Os pensamentos catastróficos e de ruminação geram um looping de hiperalerta no sistema simpático. Vamos usar o **Esvaziamento Cognitivo** para desintegrar essas preocupações e forçar o sistema parassimpático ao relaxamento.
+                  </p>
+                </div>
+
+                {/* MONITOR DE AUTOCUIDADO DIÁRIO (CAIXA BRANCA DE ALTO CONTRASTE) */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3 shadow-sm">
+                  <div className="flex items-center gap-2 text-indigo-600">
+                    <Icons.Calendar />
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider">Monitor Diário de Higiene Mental</h3>
+                  </div>
+                  <p className="text-[11px] text-slate-500 leading-tight">Marque os hábitos saudáveis e preventivos que realizou hoje para blindar seu foco:</p>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    {dailyChecklist.map((task) => (
+                      <button
+                        key={task.id}
+                        onClick={() => toggleDailyChecklist(task.id)}
+                        className={`p-3 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
+                          task.checked ? 'bg-slate-50 border-indigo-300' : 'bg-white border-slate-100'
+                        }`}
+                      >
+                        <div className={`w-4 h-4 rounded border mt-0.5 flex items-center justify-center shrink-0 ${
+                          task.checked ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-300'
+                        }`}>
+                          {task.checked && <Icons.Check />}
+                        </div>
+                        <span className={`text-[10px] font-bold ${task.checked ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+                          {task.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* FORMULÁRIO DE ESCRITA COGNITIVA */}
+                <form onSubmit={startDisintegration} className="space-y-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-left">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">
+                      O que está rondando a sua mente e tirando a sua paz agora?
+                    </label>
+                    <textarea
+                      value={worryText}
+                      onChange={(e) => setWorryText(e.target.value)}
+                      placeholder="Ex: Não vou conseguir resolver os prazos, estou preocupada com os resultados, sinto que vou falhar..."
+                      className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      rows="3"
+                      maxLength={140}
+                    />
+                    <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold">
+                      <span>FOCO EM ESVAZIAMENTO</span>
+                      <span>{140 - worryText.length} caracteres</span>
+                    </div>
+                  </div>
+
+                  {/* Seletor de Protocolo de Tempo */}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Configuração de Dosagem de Tempo:</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProtocol('clinico')}
+                        className={`p-3 rounded-xl border text-left flex flex-col gap-0.5 transition-all ${
+                          selectedProtocol === 'clinico' ? 'border-indigo-500 bg-indigo-50/15' : 'border-slate-150 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <p className="text-[11px] font-bold">Padrão Clínico Recomendado ⭐</p>
+                        <p className="text-[9px] text-slate-500">3 séries de 10 respirações (6 min). Expansão profunda.</p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProtocol('rapido')}
+                        className={`p-3 rounded-xl border text-left flex flex-col gap-0.5 transition-all ${
+                          selectedProtocol === 'rapido' ? 'border-indigo-500 bg-indigo-50/15' : 'border-slate-150 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <p className="text-[11px] font-bold">Resgate Rápido Emergencial</p>
+                        <p className="text-[9px] text-slate-500">1 série rápida de 10 respirações (2 min). Alívio rápido.</p>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={!worryText.trim()}
+                    className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-2xl font-bold transition-all text-xs flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    Triturar e Dissolver Ruminamento
+                    <Icons.Sparkles />
+                  </button>
+                </form>
+
+              </div>
+            )}
+
+            {/* ETAPA 2: ANIMAÇÃO DE DESINTEGRAÇÃO */}
+            {step === 'disintegration' && (
+              <div className="py-12 flex flex-col items-center justify-center text-center space-y-6 animate-fade-in">
+                <span className="bg-orange-100 text-orange-800 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                  Desintegrando Carga Cognitiva
+                </span>
+
+                <div className="w-full max-w-sm h-36 bg-slate-950 rounded-2xl border border-slate-800 flex flex-col justify-center items-center overflow-hidden p-6 relative shadow-inner">
+                  <div className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-black to-transparent pointer-events-none z-10"></div>
+                  
+                  <div className="w-full space-y-1 relative z-0">
+                    <div className="shredding-left bg-orange-100/10 border border-orange-500/20 text-orange-400 p-2 rounded text-xs font-bold truncate">
+                      {shreddingText}
+                    </div>
+                    <div className="shredding-center bg-orange-50/10 border border-orange-500/20 text-orange-300 p-2 rounded text-xs font-bold truncate">
+                      {shreddingText}
+                    </div>
+                    <div className="shredding-right bg-orange-100/10 border border-orange-500/20 text-orange-400 p-2 rounded text-xs font-bold truncate">
+                      {shreddingText}
+                    </div>
+                  </div>
+
+                  <div className="w-1/2 h-0.5 bg-indigo-500 animate-pulse rounded-full shadow-[0_0_15px_rgba(99,102,241,1)] mt-4"></div>
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-xs font-bold text-slate-900">Seu cérebro está entendendo o recado.</h3>
+                  <p className="text-[10px] text-slate-500 max-w-xs leading-relaxed mx-auto">
+                    Ao visualizar a poeira cognitiva se dissolvendo, o córtex pré-frontal sinaliza ao sistema límbico que a pendência foi encerrada por hoje.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* ETAPA 3: RESPIRAÇÃO PARASSIMPÁTICA 4-2-4 */}
+            {step === 'breathing' && (
+              <div className="py-4 flex flex-col items-center justify-center text-center space-y-6 animate-fade-in">
+                
+                <div className="space-y-1.5">
+                  <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider border border-indigo-200/40">
+                    Estabilidade Neurofisiológica
+                  </span>
+                  
+                  {isBreak ? (
+                    <div className="space-y-1 mt-1">
+                      <h2 className="text-base font-extrabold text-emerald-600">Pausa Fisiológica de Recuperação</h2>
+                      <p className="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">
+                        Relaxe os ombros, apoie os pés firmemente no chão e respire normalmente pelo nariz. Prepare-se para a Série {currentSerie + 1} de {totalSeries}.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1 mt-1">
+                      <h2 className="text-base font-extrabold text-slate-900">Respiração de Ativação Parassimpática 4-2-4</h2>
+                      <p className="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">
+                        <strong>Inspira (4s):</strong> Puxando o ar suavemente pelo nariz. <strong>Sustenta (2s):</strong> Mantenha o ar no peito com calma. <strong>Solta (4s):</strong> Expire lentamente pelo nariz.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Círculo Guia Respiratório Dinâmico com Mudança de Cor */}
+                <div className="relative flex items-center justify-center w-52 h-52">
+                  
+                  {/* Ondulação de Ripple */}
+                  <div className={`absolute inset-0 rounded-full transition-all duration-[4000ms] ${
+                    isBreak 
+                      ? 'bg-emerald-500/10 scale-105'
+                      : breathePhase === 'Inspira' 
+                        ? 'bg-indigo-650/15 scale-115 shadow-[0_0_20px_rgba(99,102,241,0.2)]' 
+                        : breathePhase === 'Segure'
+                          ? 'bg-slate-350/15 scale-105 shadow-none'
+                          : 'bg-indigo-500/10 scale-95 shadow-none'
+                  }`}></div>
+
+                  {/* Elemento Interno */}
+                  <div className={`w-36 h-36 rounded-full flex flex-col items-center justify-center text-white relative z-10 transition-all duration-[4000ms] border-2 border-indigo-400/40 ${
+                    isBreak
+                      ? 'bg-gradient-to-tr from-slate-950 via-emerald-950 to-emerald-900 scale-105 border-emerald-450/50'
+                      : breathePhase === 'Inspira' 
+                        ? 'bg-gradient-to-tr from-slate-950 via-indigo-950 to-indigo-900 scale-110 shadow-[0_0_30px_rgba(30,27,75,0.45)]' 
+                        : breathePhase === 'Segure'
+                          ? 'bg-gradient-to-tr from-slate-800 via-slate-900 to-slate-800 scale-105 border-slate-700'
+                          : 'bg-gradient-to-tr from-indigo-600 via-indigo-500 to-indigo-400 scale-95 shadow-none'
+                  }`}>
+                    {isBreak ? (
+                      <>
+                        <span className="text-[10px] font-bold uppercase text-emerald-250 tracking-widest">
+                          Pausa
+                        </span>
+                        <span className="text-4xl font-extrabold mt-1 text-emerald-400">{breakSeconds}s</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[10px] font-bold uppercase text-slate-100 tracking-widest">
+                          {breathePhase}
+                        </span>
+                        <span className="text-4xl font-extrabold mt-0.5">{breatheSeconds}s</span>
+                        <span className="text-[8px] text-indigo-100 mt-1 font-bold uppercase tracking-wider">
+                          Uso Nasal
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* MODULADOR ACÚSTICO DE SPA - MOBILE SAFE */}
+                <div className="flex flex-col items-center gap-2 bg-slate-50 p-4 rounded-2xl border border-slate-200 w-full max-w-sm mx-auto shadow-sm">
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[10px] font-bold uppercase text-slate-505">Guia de Áudio Fisiológico</span>
+                    <button 
+                      onClick={() => {
+                        setSoundEnabled(!soundEnabled);
+                        if (!soundEnabled) {
+                          setTimeout(() => playGuidedTone(350, 0.15), 50);
+                        }
+                      }}
+                      type="button"
+                      className={`py-2 px-3 rounded-xl transition-all border flex items-center gap-1.5 text-[10px] font-bold ${
+                        soundEnabled 
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/10' 
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Icons.Volume enabled={soundEnabled} />
+                      {soundEnabled ? "Sons Ligados" : "Ligar Guia Sonoro"}
+                    </button>
+                  </div>
+                  
+                  <div className="w-full flex items-center gap-2 border-t border-slate-200/60 pt-2.5 mt-1 text-[10px] text-indigo-600 font-semibold text-left">
+                    <span className="text-indigo-600 shrink-0"><Icons.Headphones /></span>
+                    <p className="leading-tight">
+                      Usar fones de ouvidos para ter uma melhor experiência.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Progresso de Execução por Séries */}
+                <div className="space-y-3.5 w-full max-w-xs">
+                  <div className="flex justify-between text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                    <span>Série {currentSerie} de {totalSeries}</span>
+                    <span>Respiração {isBreak ? 10 : breatheCycles + 1} de 10</span>
+                  </div>
+
+                  {/* Dot Indicators para os 10 ciclos da série */}
+                  <div className="flex justify-between items-center px-1">
+                    {Array.from({ length: 10 }).map((_, i) => (
+                      <div 
+                        key={i} 
+                        className={`w-3.5 h-3.5 rounded-full transition-all duration-300 border ${
+                          isBreak || i <= breatheCycles 
+                            ? 'bg-indigo-600 border-indigo-650 scale-110 shadow-sm' 
+                            : 'bg-slate-150 border-slate-200'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div 
+                      className="bg-indigo-650 h-full transition-all duration-500"
+                      style={{ width: `${((currentSerie - 1 + (isBreak ? 1 : breatheCycles / maxCyclesPerSerie)) / totalSeries) * 100}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setStep('welcome')}
+                  className="py-2.5 px-6 text-slate-500 hover:text-red-500 transition-colors text-xs font-semibold"
+                >
+                  Cancelar Exercício
+                </button>
+
+              </div>
+            )}
+
+            {/* ETAPA 4: COMPLETO / REGULADO */}
+            {step === 'complete' && (
+              <div className="py-6 flex flex-col items-center text-center space-y-6 animate-fade-in relative">
+                
+                {showFinalToast && (
+                  <div className="absolute top-0 inset-x-0 mx-auto max-w-sm bg-slate-900 text-white p-4 rounded-2xl shadow-xl z-20 flex items-start gap-3 border border-slate-800 animate-bounce">
+                    <div className="p-1 bg-indigo-600 text-white rounded-lg mt-0.5"><Icons.Sparkles /></div>
+                    <div className="text-left">
+                      <p className="text-xs font-bold">Excelente conquista!</p>
+                      <p className="text-[10px] text-slate-300 mt-1 leading-relaxed">
+                        Seu sistema parassimpático assumiu o controle. Agora dê passos calmos, ande devagar e mantenha o foco na sua segurança.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center border border-emerald-100 shadow-inner animate-pulse">
+                  <Icons.Check />
+                </div>
+
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-extrabold text-slate-950">Esvaziamento Concluído com Sucesso!</h2>
+                  <p className="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">
+                    Você forçou os pensamentos rumativos a perderem o fluxo, desativando o estado de alerta mental e restabelecendo o foco, a serenidade de fôlego e o equilíbrio físico.
+                  </p>
+                </div>
+
+                {/* Frase dinâmica por Dia de Semana */}
+                <div className="border-l-4 border-indigo-500 bg-indigo-50/40 p-4 rounded-r-2xl max-w-md text-left shadow-sm border border-indigo-100">
+                  <p className="text-xs italic text-indigo-950 font-medium leading-relaxed">
+                    "{dailyPhrase}"
+                  </p>
+                  <p className="text-[9px] font-bold text-indigo-900 mt-1.5 uppercase tracking-wide">
+                    — Psicólogo Adilson Cardoso de Oliveira
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 w-full">
+                  <button
+                    onClick={() => {
+                      setShowFinalToast(false);
+                      setStep('welcome');
+                    }}
+                    className="flex-1 py-3 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-bold rounded-2xl hover:bg-slate-50 active:scale-95 transition-all text-xs"
+                  >
+                    Voltar ao Início
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowFinalToast(true);
+                      setTimeout(() => setShowFinalToast(false), 5000); 
+                    }}
+                    className="flex-1 py-3.5 bg-indigo-650 hover:bg-indigo-700 text-white font-bold rounded-2xl hover:scale-[1.01] active:scale-95 transition-all text-xs shadow-lg shadow-indigo-600/15"
+                  >
+                    Pronto para Seguir
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TABELA DE CONSISTÊNCIA QUINZENAL */}
+            <div className="border-t border-slate-100 pt-5">
+              <div className="bg-white p-5 rounded-2xl space-y-3 border border-slate-250">
+                <div className="flex justify-between items-center">
+                  <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <Icons.History />
+                    Diário de Descompressão (Últimos 14 picos)
+                  </h4>
+                  {history.length > 0 && (
+                    <button 
+                      onClick={clearHistory}
+                      className="text-[9px] text-red-500 font-bold hover:underline uppercase tracking-wider"
+                    >
+                      Limpar Diário
+                    </button>
+                  )}
+                </div>
+                
+                {history.length === 0 ? (
+                  <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl bg-slate-50/40">
+                    <p className="text-xs text-slate-400 font-bold">Nenhum resgate registrado ainda.</p>
+                    <p className="text-[9px] text-slate-400 mt-0.5">Sua constância de regulação aparecerá salva de forma quinzenal neste diário.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto bg-slate-50/20 rounded-xl border border-slate-150">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 text-[9px] text-slate-400 uppercase tracking-wider border-b border-slate-150">
+                          <th className="p-3 font-bold">Data</th>
+                          <th className="p-3 font-bold text-center">Horário</th>
+                          <th className="p-3 font-bold text-center">Protocolo</th>
+                          <th className="p-3 font-bold text-center">Atenuação</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                        {history.map((entry) => (
+                          <tr key={entry.id} className="hover:bg-slate-100/40">
+                            <td className="p-3 text-[11px] text-slate-500">{entry.date}</td>
+                            <td className="p-3 text-center text-[11px] text-slate-500">{entry.time}</td>
+                            <td className="p-3 text-center text-[10px] text-indigo-650 font-bold">{entry.protocol}</td>
+                            <td className="p-3 text-center">
+                              <span className="bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                                Parassimpático Ativo
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* NOTA DE ÉTICA PROFISSIONAL CONFORME O CRP */}
+            <div className="mt-6 p-4 bg-white border border-slate-205 rounded-2xl text-[10px] text-slate-600 leading-relaxed space-y-1.5 shadow-sm">
+              <p className="font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <Icons.Brain />
+                Aviso de Utilidade e Ética Profissional
+              </p>
+              <p>
+                Este aplicativo é uma ferramenta interativa e de caráter puramente educativo para fomento da higiene mental, descompressão e regulação emocional imediata. Os exercícios de ancoragem e práticas propostas não configuram, substituem ou revogam o diagnóstico clínico, a avaliação laboratorial ou o acompanhamento médico, psiquiátrico ou psicoterapêutico especializado de caráter individual.
+              </p>
+            </div>
+
+          </div>
+
+          {/* RODAPÉ DO MINI-APP */}
+          <div className="bg-slate-50 p-4 border-t border-slate-150 flex flex-col sm:flex-row justify-between items-center gap-2 text-[9px] text-slate-440 font-bold">
+            <span>© Protocolo SOS Ansiedade - Todos os direitos reservados.</span>
+            <span>Psicólogo Adilson Cardoso de Oliveira • CRP 06/95868</span>
+          </div>
+
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
